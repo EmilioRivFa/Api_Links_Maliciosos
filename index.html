@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MikroTik Traffic Monitor (Rust API)</title>
+    <style>
+        /* Estilos CSS para el Front Creativo */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0c1a2f; /* Fondo oscuro */
+            color: #e0e7ff;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            background-color: #1a2a43;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        }
+        h1 {
+            color: #5d9cec;
+            border-bottom: 2px solid #5d9cec;
+            padding-bottom: 10px;
+        }
+        .monitor-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .card {
+            background-color: #0c1a2f;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 5px solid #5d9cec;
+        }
+        .list-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        .list-table th, .list-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #334e68;
+        }
+        .list-table th {
+            background-color: #21354d;
+            color: #ffffff;
+        }
+        /* Etiquetas de estado */
+        .status-safe { color: #38c172; font-weight: bold; }
+        .status-blocked { color: #e3342f; font-weight: bold; animation: blinker 1s linear infinite; }
+
+        @keyframes blinker {
+            50% { opacity: 0.4; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🛡️ Monitoreo de Seguridad y Tráfico MikroTik</h1>
+        <p>Datos en tiempo real obtenidos de la API del servidor Rust.</p>
+
+        <div class="monitor-grid">
+            
+            <div class="card">
+                <h2>🌐 Últimos Dominios Accedidos</h2>
+                <table class="list-table">
+                    <thead>
+                        <tr>
+                            <th>Dominio</th>
+                            <th>IP Cliente</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="access-log">
+                        </tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <h2>🚨 Enlaces Bloqueados (Firewall)</h2>
+                <table class="list-table">
+                    <thead>
+                        <tr>
+                            <th>Dominio/IP</th>
+                            <th>Fecha Detección</th>
+                        </tr>
+                    </thead>
+                    <tbody id="blocked-list">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Lógica JavaScript para conectar al Backend de Rust
+        
+        // **IMPORTANTE:** Si tu servidor Rust está en otra IP o puerto, cámbialo aquí.
+        const API_URL = 'http://localhost:8000/api/accesos'; 
+        const ACCESS_LOG_BODY = document.getElementById('access-log');
+        const BLOCKED_LIST_BODY = document.getElementById('blocked-list');
+
+        async function fetchData() {
+            try {
+                // 1. Llama a la API de tu Servidor Rust
+                const response = await fetch(API_URL);
+                const data = await response.json();
+
+                // Limpiar tablas
+                ACCESS_LOG_BODY.innerHTML = '';
+                BLOCKED_LIST_BODY.innerHTML = '';
+
+                // 2. Procesar y renderizar datos
+                data.forEach(item => {
+                    const statusClass = item.estado.toLowerCase() === 'bloqueado' ? 'status-blocked' : 'status-safe';
+                    
+                    // a) Log de Accesos
+                    const accessRow = ACCESS_LOG_BODY.insertRow();
+                    accessRow.innerHTML = `
+                        <td>${item.dominio}</td>
+                        <td>${item.cliente_ip}</td>
+                        <td class="${statusClass}">${item.estado}</td>
+                    `;
+
+                    // b) Lista de Bloqueados
+                    if (item.estado.toLowerCase() === 'bloqueado') {
+                        const blockedRow = BLOCKED_LIST_BODY.insertRow();
+                        blockedRow.innerHTML = `
+                            <td>${item.dominio}</td>
+                            <td>${new Date().toLocaleTimeString()}</td>
+                        `;
+                    }
+                });
+
+            } catch (error) {
+                console.error("Error al obtener datos de la API de Rust:", error);
+                ACCESS_LOG_BODY.innerHTML = '<tr><td colspan="3" class="status-blocked">No se pudo conectar al servidor Rust. Asegúrate de que esté corriendo.</td></tr>';
+            }
+        }
+
+        // Simulación de datos para demostración (REEMPLAZAR CON LA LLAMADA A fetchData() )
+        function simulateData() {
+            const data = [
+                { cliente_ip: "192.168.10.50", dominio: "google.com", estado: "Seguro" },
+                { cliente_ip: "192.168.10.51", dominio: "malware-site.xyz", estado: "Bloqueado" },
+                { cliente_ip: "192.168.10.52", dominio: "banco-phishing.net", estado: "Bloqueado" },
+                { cliente_ip: "192.168.10.53", dominio: "reddit.com", estado: "Seguro" },
+                { cliente_ip: "192.168.10.54", dominio: "facebook.com", estado: "Seguro" }
+            ];
+
+            // Renderizar la simulación
+            data.forEach(item => {
+                 const statusClass = item.estado.toLowerCase() === 'bloqueado' ? 'status-blocked' : 'status-safe';
+                
+                // a) Log de Accesos
+                const accessRow = ACCESS_LOG_BODY.insertRow();
+                accessRow.innerHTML = `
+                    <td>${item.dominio}</td>
+                    <td>${item.cliente_ip}</td>
+                    <td class="${statusClass}">${item.estado}</td>
+                `;
+
+                // b) Lista de Bloqueados
+                if (item.estado.toLowerCase() === 'bloqueado') {
+                    const blockedRow = BLOCKED_LIST_BODY.insertRow();
+                    blockedRow.innerHTML = `
+                        <td>${item.dominio}</td>
+                        <td>${new Date().toLocaleTimeString()}</td>
+                    `;
+                }
+            });
+        }
+        
+        // Llamada inicial para simular datos al cargar
+        //simulateData(); 
+        fetchData();
+
+        // Actualizar datos cada 5 segundos (Descomentar cuando el Backend de Rust esté listo)
+        // setInterval(fetchData, 5000); 
+    </script>
+
+</body>
+</html>

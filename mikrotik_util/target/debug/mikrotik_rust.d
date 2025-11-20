@@ -1,0 +1,1 @@
+/home/emilio/Documentos/Zamora/7_Semestre/Programacion_Logica_Funcional/RouterBoard/mikrotik_util/target/debug/mikrotik_rust: /home/emilio/Documentos/Zamora/7_Semestre/Programacion_Logica_Funcional/RouterBoard/mikrotik_util/src/main.rs
